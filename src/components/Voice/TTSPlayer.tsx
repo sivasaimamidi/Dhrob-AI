@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useVoiceStore } from '../../stores/voiceStore';
 import { createSentenceBuffer, stripCodeForTTS } from '../../utils/sentenceBoundary';
@@ -21,6 +21,44 @@ export default function TTSPlayer({ content, isStreaming }: TTSPlayerProps) {
   const manualStopCount = useVoiceStore((s) => s.manualStopCount);
   const lastStopCountRef = useRef(useVoiceStore.getState().manualStopCount);
   const isManuallyStoppedRef = useRef(false);
+
+  const processQueue = useCallback(() => {
+    const run = () => {
+      if (!synthRef.current || isSpeakingRef.current || queueRef.current.length === 0) {
+        if (queueRef.current.length === 0 && !isSpeakingRef.current) {
+          useVoiceStore.getState().setTtsStatus('idle');
+        }
+        return;
+      }
+
+      const text = queueRef.current.shift();
+      if (!text) {
+        run();
+        return;
+      }
+
+      isSpeakingRef.current = true;
+      useVoiceStore.getState().setTtsStatus('speaking');
+      
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = useSettingsStore.getState().voice.ttsSpeed;
+      
+      utterance.onend = () => {
+        isSpeakingRef.current = false;
+        run();
+      };
+
+      utterance.onerror = (e) => {
+        console.error('TTS Error:', e);
+        isSpeakingRef.current = false;
+        run();
+      };
+
+      synthRef.current.speak(utterance);
+    };
+
+    run();
+  }, []);
 
   useEffect(() => {
     const isVoiceMode = useVoiceStore.getState().isVoiceMode;
@@ -69,47 +107,17 @@ export default function TTSPlayer({ content, isStreaming }: TTSPlayerProps) {
       }
       processQueue();
     }
-  }, [content, isStreaming, voice.ttsEnabled, manualStopCount]);
+  }, [content, isStreaming, voice.ttsEnabled, manualStopCount, processQueue]);
 
   // Clean up on unmount or disable
   useEffect(() => {
+    const synth = synthRef.current;
     return () => {
-      if (synthRef.current) {
-        synthRef.current.cancel();
+      if (synth) {
+        synth.cancel();
       }
     };
   }, []);
-
-  const processQueue = () => {
-    if (!synthRef.current || isSpeakingRef.current || queueRef.current.length === 0) {
-      if (queueRef.current.length === 0 && !isSpeakingRef.current) {
-        useVoiceStore.getState().setTtsStatus('idle');
-      }
-      return;
-    }
-
-    const text = queueRef.current.shift();
-    if (!text) return processQueue();
-
-    isSpeakingRef.current = true;
-    useVoiceStore.getState().setTtsStatus('speaking');
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = voice.ttsSpeed;
-    
-    utterance.onend = () => {
-      isSpeakingRef.current = false;
-      processQueue();
-    };
-
-    utterance.onerror = (e) => {
-      console.error('TTS Error:', e);
-      isSpeakingRef.current = false;
-      processQueue();
-    };
-
-    synthRef.current.speak(utterance);
-  };
 
   return null;
 }

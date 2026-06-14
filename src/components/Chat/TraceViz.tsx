@@ -49,7 +49,7 @@ export default function TraceViz({ code }: TraceVizProps) {
             setError('No iterable variable found to trace.');
           }
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setError('Failed to analyze code.');
         }

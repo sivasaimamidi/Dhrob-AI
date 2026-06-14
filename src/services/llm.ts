@@ -115,7 +115,7 @@ export async function streamChat(
                   fullText += content;
                   callbacks.onToken(content);
                 }
-              } catch (e) {
+              } catch {
                 // Ignore parse errors on partial chunks
               }
             }
@@ -127,8 +127,8 @@ export async function streamChat(
         callbacks.onComplete(fullText);
       }
       return;
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
+    } catch (err) {
+      if (err instanceof Error && err.name !== 'AbortError') {
         callbacks.onError(`Groq Error: ${err.message}`);
       }
       return;
@@ -169,9 +169,9 @@ export async function streamChat(
     if (!abortSignal?.aborted) {
       callbacks.onComplete(fullText);
     }
-  } catch (err: any) {
+  } catch (err) {
     if (abortSignal?.aborted) return;
-    const errorMessage = err.message || 'An unknown error occurred';
+    const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
     callbacks.onError(`LLM Error: ${errorMessage}`);
   }
 }

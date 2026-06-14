@@ -32,7 +32,7 @@ export default function QuizViz({ code, explanation }: QuizVizProps) {
             setError('Could not generate quiz.');
           }
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setError('Failed to generate quiz.');
         }

@@ -15,6 +15,39 @@ import type { MiniTabHistoryEntry } from '../../types';
 
 type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | null;
 
+interface ResizeHandleProps {
+  edge: Exclude<ResizeEdge, null>;
+  className: string;
+  onPointerDown: (edge: ResizeEdge) => (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
+  cursorMap: Record<string, string>;
+  children?: React.ReactNode;
+}
+
+function ResizeHandle({
+  edge,
+  className,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  cursorMap,
+  children,
+}: ResizeHandleProps) {
+  return (
+    <div
+      className={className}
+      style={{ cursor: edge ? cursorMap[edge] : 'default' }}
+      onPointerDown={onPointerDown(edge)}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+    >
+      {children}
+    </div>
+  );
+}
+
 export default function MiniTabPopup() {
   const isOpen = useMiniTabStore((s) => s.isOpen);
   const anchor = useMiniTabStore((s) => s.anchor);
@@ -166,9 +199,6 @@ export default function MiniTabPopup() {
           anchor.height
         ),
       };
-      // Reset drag offset when selection changes
-      setDragOffset({ x: 0, y: 0 });
-      setSize({ w: 400, h: 440 });
     }
   }, [anchor]);
 
@@ -247,18 +277,10 @@ export default function MiniTabPopup() {
     sw: 'nesw-resize',
   };
 
-  // Common props for edge resize handles
-  const edgeHandleProps = (edge: ResizeEdge) => ({
-    onPointerDown: handleResizePointerDown(edge),
-    onPointerMove: handleResizePointerMove,
-    onPointerUp: handleResizePointerUp,
-    onPointerCancel: handleResizePointerUp,
-    style: { cursor: edge ? cursorMap[edge] : 'default' },
-  });
-
   return (
     <FloatingPortal>
       <div
+        key={anchor ? `${anchor.x}-${anchor.y}` : 'closed'}
         ref={(node) => {
           popupRef.current = node;
           refs.setFloating(node);
@@ -278,22 +300,14 @@ export default function MiniTabPopup() {
       >
         <div className="minitab-container overflow-hidden flex flex-col h-full relative">
           {/* ── RESIZE HANDLES (all 4 edges + 4 corners) ── */}
-          {/* Top edge */}
-          <div className="absolute top-0 left-2 right-2 h-[5px] z-20" {...edgeHandleProps('n')} />
-          {/* Bottom edge */}
-          <div className="absolute bottom-0 left-2 right-2 h-[5px] z-20" {...edgeHandleProps('s')} />
-          {/* Left edge */}
-          <div className="absolute top-2 bottom-2 left-0 w-[5px] z-20" {...edgeHandleProps('w')} />
-          {/* Right edge */}
-          <div className="absolute top-2 bottom-2 right-0 w-[5px] z-20" {...edgeHandleProps('e')} />
-          {/* Top-left corner */}
-          <div className="absolute top-0 left-0 w-3 h-3 z-30" {...edgeHandleProps('nw')} />
-          {/* Top-right corner */}
-          <div className="absolute top-0 right-0 w-3 h-3 z-30" {...edgeHandleProps('ne')} />
-          {/* Bottom-left corner */}
-          <div className="absolute bottom-0 left-0 w-3 h-3 z-30" {...edgeHandleProps('sw')} />
-          {/* Bottom-right corner */}
-          <div className="absolute bottom-0 right-0 w-3 h-3 z-30" {...edgeHandleProps('se')}>
+          <ResizeHandle edge="n" className="absolute top-0 left-2 right-2 h-[5px] z-20" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="s" className="absolute bottom-0 left-2 right-2 h-[5px] z-20" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="w" className="absolute top-2 bottom-2 left-0 w-[5px] z-20" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="e" className="absolute top-2 bottom-2 right-0 w-[5px] z-20" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="nw" className="absolute top-0 left-0 w-3 h-3 z-30" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="ne" className="absolute top-0 right-0 w-3 h-3 z-30" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="sw" className="absolute bottom-0 left-0 w-3 h-3 z-30" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap} />
+          <ResizeHandle edge="se" className="absolute bottom-0 right-0 w-3 h-3 z-30" onPointerDown={handleResizePointerDown} onPointerMove={handleResizePointerMove} onPointerUp={handleResizePointerUp} cursorMap={cursorMap}>
             <svg
               width="12"
               height="12"
@@ -303,7 +317,7 @@ export default function MiniTabPopup() {
               <path d="M11 1v10H1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               <path d="M11 5v6H5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-          </div>
+          </ResizeHandle>
 
           {/* Header (Drag Handle) */}
           <div 
