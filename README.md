@@ -1,73 +1,102 @@
-# React + TypeScript + Vite
+# Dhrob AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Dhrob AI is a next-generation, feature-rich AI coding and learning companion. It integrates chat, interactive code execution traces, dynamically generated learning quizzes, and voice features into a single, cohesive developer workspace.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Main Theme & Project Goal
 
-## React Compiler
+The core mission of Dhrob AI is to bridge the gap between AI-driven assistance and active learning. Instead of just giving answers, Dhrob AI helps users understand the "why" and "how" behind code snippets. It provides real-time visualizations, interactive self-assessments, voice synthesis, and context-focused follow-ups to make coding, learning, and debugging highly interactive and engaging.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Core Features
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### 🌟 Immersive Landing Page
+- Modern, animated introduction page using GSAP and Framer Motion.
+- Spotlight reveal animations, stats cards, and an interactive bubble menu for workspace controls.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### 💬 Advanced AI Chat Workspace
+- Real-time token streaming with dedicated visual indicators.
+- Beautiful markdown rendering, LaTeX math formula display (via KaTeX), and code block highlighting.
+- Integration with LLM providers using standard API mappings (supporting both Puter.js and native fallback integrations).
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 🔍 Interactive Selected-Text Mini Tab
+- Drag-and-resize inline widget that pops up upon text selection.
+- Allows asking follow-up questions in context without losing focus.
+- Socratic learning mode to gauge understanding by asking probing questions.
+- Dot markers placed next to selected lines with complete local IndexedDB persistence for selection history.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 📊 Loop & Variable Trace Visualizer (TraceViz)
+- Analyzes iterative code and plots how variables change step-by-step.
+- Renders dynamic line charts using Chart.js to help developers visualize loop behavior and training processes.
+
+### 📝 Auto-Generated Quizzes (QuizViz)
+- Automatically compiles multi-choice quizzes based on code snippets and explanation text using LLMs.
+- Tracks selected answers, evaluates correctness, and provides explanations for each question.
+
+### 🎙️ Integrated Voice Actions
+- **Text-to-Speech (TTS)**: Advanced speech synthesis with sentence-buffering, speed configurations, and manual controls.
+- **Voice Input (STT)**: Direct voice-to-text dictation utilizing Web Speech API.
+
+---
+
+## Technology Stack
+
+- **Core Framework**: React 19, TypeScript, Vite
+- **Styling & Animation**: Tailwind CSS, GSAP, Framer Motion
+- **State Management**: Zustand (with state persistency)
+- **Local Storage**: IndexedDB (using the `idb` wrapper)
+- **Charts & Graphs**: Chart.js, React ChartJS 2
+- **Markdown & Math Formatting**: React Markdown, Remark GFM, Remark Math, Rehype KaTeX, Rehype Highlight
+- **Code Editor**: Monaco Editor (`@monaco-editor/react`)
+- **Testing**: Vitest, React Testing Library, JSDOM
+
+---
+
+## Repository Structure
+
+The directory is organized into logical components to ensure clean separations of concerns:
+
+```
+├── .github/                # GitHub workflows (CI pipelines)
+├── public/                 # Static assets (favicons, icons, sitemaps, robots.txt)
+├── src/
+│   ├── assets/             # Images and design assets
+│   ├── components/
+│   │   ├── Chat/           # Chat containers, bubbles, QuizViz, and TraceViz
+│   │   ├── Landing/        # Landing page layout elements, spotlight, stats
+│   │   ├── Layout/         # App shells, sidebar navigation, headers
+│   │   ├── MiniTab/        # Selection detectors, popups, and MiniTab chat
+│   │   └── Voice/          # TTS player and Voice input components
+│   ├── pages/              # Lazy-loaded page components (Chat, Settings, Admin, etc.)
+│   ├── services/           # Database wrapper (IndexedDB) and LLM API clients
+│   ├── stores/             # Zustand global state slices
+│   ├── test/               # Test setups and mocks
+│   ├── types/              # Global TypeScript interfaces
+│   └── utils/              # Helper utilities (sentence splitters, theme, hashing)
+├── eslint.config.js        # Linter rules
+├── tailwind.config.js      # CSS styling configuration
+├── tsconfig.json           # TypeScript configuration
+├── vite.config.ts          # Vite configuration
+└── vitest.config.ts        # Unit testing configuration
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Getting Started
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+### Prerequisites
+- Node.js (version 20 or higher recommended)
+- npm (Node Package Manager)
+
+### Installation
+1. Clone this repository to your local machine.
+2. Install all required dependencies using `npm install`.
+
+### Development Scripts
+- Run the local development server: `npm run dev`
+- Build the production bundle: `npm run build`
+- Run linting checks: `npm run lint`
+- Run unit tests: `npm run test`
+- Preview the production build locally: `npm run preview`
