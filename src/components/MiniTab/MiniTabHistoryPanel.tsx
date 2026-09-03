@@ -70,31 +70,69 @@ export default function MiniTabHistoryPanel() {
               </p>
             </div>
           ) : (
-            entries.map((entry) => (
-              <button
-                key={entry.selectionHash}
-                className="minitab-history-entry"
-                onClick={() => viewHistoryEntry(entry)}
-                id={`minitab-history-entry-${entry.selectionHash.slice(0, 8)}`}
-              >
-                <div className="minitab-history-entry-top">
-                  <span className="minitab-history-entry-badge">
-                    {entry.messages.length} msg{entry.messages.length !== 1 ? 's' : ''}
-                  </span>
-                  <span className="minitab-history-entry-time">
-                    {formatRelativeTime(entry.createdAt)}
-                  </span>
-                </div>
-                <p className="minitab-history-entry-text">
-                  &ldquo;{entry.selectedText}&rdquo;
-                </p>
-                {entry.messages.length > 0 && (
-                  <p className="minitab-history-entry-preview">
-                    {entry.messages[0].content.slice(0, 80)}{entry.messages[0].content.length > 80 ? '…' : ''}
-                  </p>
-                )}
-              </button>
-            ))
+            entries.map((entry) => {
+              const userMsg = entry.messages.find((m) => m.role === 'user') || entry.messages[0];
+              const assistantMsg = entry.messages.find((m) => m.role === 'assistant');
+
+              return (
+                <button
+                  key={entry.selectionHash}
+                  className="minitab-history-entry"
+                  onClick={() => viewHistoryEntry(entry)}
+                  id={`minitab-history-entry-${entry.selectionHash.slice(0, 8)}`}
+                >
+                  <div className="minitab-history-entry-top">
+                    <span className="minitab-history-entry-badge">
+                      {entry.messages.length} msg{entry.messages.length !== 1 ? 's' : ''}
+                    </span>
+                    <span className="minitab-history-entry-time">
+                      {formatRelativeTime(entry.createdAt)}
+                    </span>
+                  </div>
+
+                  {/* Context quote in vibrant teal italic matching selected view */}
+                  <div className="minitab-history-entry-context">
+                    <p>&ldquo;{entry.selectedText}&rdquo;</p>
+                  </div>
+
+                  {/* Messages preview styled like the selected MiniTab Chat view */}
+                  {entry.messages.length > 0 && (
+                    <div className="minitab-history-entry-messages">
+                      {userMsg && (
+                        <div className="minitab-history-msg minitab-history-msg-user">
+                          <div className="minitab-history-msg-role">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                              <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            <span>YOU</span>
+                          </div>
+                          <div className="minitab-history-msg-content">
+                            <p>{userMsg.content}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {assistantMsg && (
+                        <div className="minitab-history-msg minitab-history-msg-assistant">
+                          <div className="minitab-history-msg-role">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 2a4 4 0 014 4v2h2a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2h2V6a4 4 0 014-4z" />
+                              <circle cx="9" cy="14" r="1" />
+                              <circle cx="15" cy="14" r="1" />
+                            </svg>
+                            <span>DHROB AI</span>
+                          </div>
+                          <div className="minitab-history-msg-content minitab-history-msg-content-ai">
+                            <p>{assistantMsg.content.slice(0, 140)}{assistantMsg.content.length > 140 ? '…' : ''}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })
           )}
         </div>
       </div>

@@ -1,56 +1,9 @@
 /**
  * LLM Service — all LLM calls go through this single service.
- * Uses Puter.js window.puter.ai.chat API.
+ * Proxies requests to Vercel Serverless Function /api/chat.
  */
 
 import type { ConversationMessage, LLMModel, MiniTabContext, CodeTraceData } from '../types';
-
-// ==========================================
-// Puter.js availability check
-// ==========================================
-
-export function isPuterAvailable(): boolean {
-  return typeof window !== 'undefined' && typeof window.puter !== 'undefined' && typeof window.puter.ai !== 'undefined';
-}
-
-export async function waitForPuter(timeoutMs: number = 10000): Promise<boolean> {
-  if (isPuterAvailable()) return true;
-
-  return new Promise((resolve) => {
-    const start = Date.now();
-    const interval = setInterval(() => {
-      if (isPuterAvailable()) {
-        clearInterval(interval);
-        resolve(true);
-      } else if (Date.now() - start > timeoutMs) {
-        clearInterval(interval);
-        resolve(false);
-      }
-    }, 200);
-  });
-}
-
-// ==========================================
-// Model mapping
-// ==========================================
-
-const PUTER_MODEL_MAP: Record<LLMModel, string> = {
-  'llama-3.3-70b-versatile': 'meta-llama/llama-3.3-70b-versatile',
-  'llama-3.1-8b-instant': 'meta-llama/llama-3.1-8b-instant',
-  'meta-llama/llama-4-scout-17b-16e-instruct': 'meta-llama/llama-4-scout-17b-16e-instruct',
-  'qwen/qwen3-32b': 'qwen/qwen3-32b',
-};
-
-function getModelId(model: LLMModel, useGroq = false): string {
-  // Groq: model IDs are used directly
-  if (useGroq) return model;
-  // Puter: map to provider-prefixed IDs
-  return PUTER_MODEL_MAP[model] ?? model;
-}
-
-// ==========================================
-// Main chat streaming
-// ==========================================
 
 export interface StreamCallbacks {
   onToken: (token: string) => void;
@@ -64,162 +17,115 @@ export async function streamChat(
   callbacks: StreamCallbacks,
   abortSignal?: AbortSignal
 ): Promise<void> {
-  const groqApiKey = import.meta.env.VITE_GROQ_API_KEY;
-
   const apiMessages = messages.map((msg) => ({
     role: msg.role as 'user' | 'assistant' | 'system',
     content: msg.content,
   }));
 
-  // ==========================================
-  // Groq Native Fallback
-  // ==========================================
-  if (groqApiKey) {
-    try {
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${groqApiKey}`,
-        },
-        body: JSON.stringify({
-          model: getModelId(model, true),
-          messages: apiMessages,
-          stream: true,
-        }),
-        signal: abortSignal,
-      });
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        messages: apiMessages,
+        stream: true,
+      }),
+      signal: abortSignal,
+    });
 
-      if (!response.ok) {
-        throw new Error(`Groq API error: ${response.statusText}`);
+    if (!response.ok) {
+      const errText = await response.text();
+      let errMsg = `API error: ${response.statusText}`;
+      try {
+        const parsed = JSON.parse(errText);
+        if (parsed.error) errMsg = parsed.error;
+      } catch {
+        if (errText) errMsg = errText;
       }
+      throw new Error(errMsg);
+    }
 
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let fullText = '';
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
 
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done || abortSignal?.aborted) break;
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done || abortSignal?.aborted) break;
 
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split('\n');
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n');
 
-          for (const line of lines) {
-            if (line.startsWith('data: ') && line !== 'data: [DONE]') {
-              try {
-                const data = JSON.parse(line.slice(6));
-                const content = data.choices[0]?.delta?.content || '';
-                if (content) {
-                  fullText += content;
-                  callbacks.onToken(content);
-                }
-              } catch {
-                // Ignore parse errors on partial chunks
+        for (const line of lines) {
+          if (line.startsWith('data: ') && line !== 'data: [DONE]') {
+            try {
+              const data = JSON.parse(line.slice(6));
+              const content = data.choices[0]?.delta?.content || '';
+              if (content) {
+                fullText += content;
+                callbacks.onToken(content);
               }
+            } catch {
+              // Ignore parse errors on partial chunks
             }
           }
         }
       }
-
-      if (!abortSignal?.aborted) {
-        callbacks.onComplete(fullText);
-      }
-      return;
-    } catch (err) {
-      if (err instanceof Error && err.name !== 'AbortError') {
-        callbacks.onError(`Groq Error: ${err.message}`);
-      }
-      return;
-    }
-  }
-
-  // ==========================================
-  // Puter.js Default
-  // ==========================================
-  if (!isPuterAvailable()) {
-    callbacks.onError('Puter.js is not loaded and no VITE_GROQ_API_KEY found.');
-    return;
-  }
-
-  try {
-    const response = await window.puter.ai.chat(apiMessages, {
-      model: getModelId(model, false),
-      stream: true,
-    });
-
-    let fullText = '';
-
-    if (response && Symbol.asyncIterator in Object(response)) {
-      for await (const chunk of response as AsyncIterable<{ text?: string; toString(): string }>) {
-        if (abortSignal?.aborted) break;
-        const text = chunk?.text ?? chunk?.toString() ?? '';
-        if (text) {
-          fullText += text;
-          callbacks.onToken(text);
-        }
-      }
-    } else {
-      const result = response as { message: { content: string } };
-      fullText = result.message.content;
-      callbacks.onToken(fullText);
     }
 
     if (!abortSignal?.aborted) {
       callbacks.onComplete(fullText);
     }
   } catch (err) {
-    if (abortSignal?.aborted) return;
-    const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-    callbacks.onError(`LLM Error: ${errorMessage}`);
+    if (err instanceof Error && err.name === 'AbortError') {
+      return;
+    }
+    const message = err instanceof Error ? err.message : 'An unknown error occurred';
+    callbacks.onError(message);
   }
 }
 
-// ==========================================
-// Non-streaming chat
-// ==========================================
-
 export async function chat(
   messages: ConversationMessage[],
-  model: LLMModel
+  model: LLMModel,
+  abortSignal?: AbortSignal
 ): Promise<string> {
-  const groqApiKey = import.meta.env.VITE_GROQ_API_KEY;
   const apiMessages = messages.map((msg) => ({
     role: msg.role as 'user' | 'assistant' | 'system',
     content: msg.content,
   }));
 
-  if (groqApiKey) {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${groqApiKey}`,
-      },
-      body: JSON.stringify({
-        model: getModelId(model, true),
-        messages: apiMessages,
-        stream: false,
-      }),
-    });
-
-    if (!response.ok) throw new Error(`Groq API error: ${response.statusText}`);
-    const data = await response.json();
-    return data.choices[0].message.content;
-  }
-
-  if (!isPuterAvailable()) {
-    throw new Error('Puter.js is not loaded and no VITE_GROQ_API_KEY found.');
-  }
-
-  const response = await window.puter.ai.chat(apiMessages, {
-    model: getModelId(model, false),
-    stream: false,
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      messages: apiMessages,
+      stream: false,
+    }),
+    signal: abortSignal,
   });
 
-  const result = response as { message: { content: string } };
-  return result.message.content;
+  if (!response.ok) {
+    const errText = await response.text();
+    let errMsg = `API error: ${response.statusText}`;
+    try {
+      const parsed = JSON.parse(errText);
+      if (parsed.error) errMsg = parsed.error;
+    } catch {
+      if (errText) errMsg = errText;
+    }
+    throw new Error(errMsg);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
 }
 
 // ==========================================
@@ -272,9 +178,7 @@ export async function streamMiniTabChat(
       content: systemPrompt,
       timestamp: Date.now(),
     },
-    // Include recent conversation context (last 10 messages)
     ...context.fullConversation.slice(-10),
-    // Include mini tab history
     ...context.miniTabHistory.map((m) => ({
       id: m.id,
       role: m.role as 'user' | 'assistant',
@@ -292,11 +196,11 @@ export async function streamMiniTabChat(
   await streamChat(messages, model, callbacks, abortSignal);
 }
 
-// ==========================================
-// Title Generation
-// ==========================================
-
-export async function generateTitle(messages: ConversationMessage[], model: LLMModel): Promise<string> {
+export async function generateTitle(
+  messages: ConversationMessage[],
+  model: LLMModel,
+  abortSignal?: AbortSignal
+): Promise<string> {
   if (messages.length < 2) return 'New Conversation';
 
   try {
@@ -307,13 +211,12 @@ export async function generateTitle(messages: ConversationMessage[], model: LLMM
         content: 'Generate a very short title (4-6 words max) for this conversation. Return ONLY the title text, nothing else.',
         timestamp: Date.now(),
       },
-      ...messages.slice(0, 4), // Use first few messages for context
+      ...messages.slice(0, 4),
     ];
 
-    const title = await chat(titleMessages, model);
+    const title = await chat(titleMessages, model, abortSignal);
     return title.replace(/["']/g, '').trim().slice(0, 60);
   } catch {
-    // Fallback: use first few words of first user message
     const firstUserMsg = messages.find((m) => m.role === 'user');
     if (firstUserMsg) {
       return firstUserMsg.content.slice(0, 40) + (firstUserMsg.content.length > 40 ? '...' : '');
@@ -322,13 +225,10 @@ export async function generateTitle(messages: ConversationMessage[], model: LLMM
   }
 }
 
-// ==========================================
-// Code Trace Extraction
-// ==========================================
-
 export async function extractCodeTrace(
   codeBlock: string,
-  model: LLMModel
+  model: LLMModel,
+  abortSignal?: AbortSignal
 ): Promise<CodeTraceData> {
   try {
     const messages: ConversationMessage[] = [
@@ -350,7 +250,7 @@ Return ONLY valid JSON, no explanation.`,
       },
     ];
 
-    const response = await chat(messages, model);
+    const response = await chat(messages, model, abortSignal);
     const jsonMatch = response.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       return JSON.parse(jsonMatch[0]) as CodeTraceData;
@@ -361,14 +261,11 @@ Return ONLY valid JSON, no explanation.`,
   }
 }
 
-// ==========================================
-// Quiz Generation
-// ==========================================
-
 export async function generateQuiz(
   codeBlock: string,
   explanation: string,
-  model: LLMModel
+  model: LLMModel,
+  abortSignal?: AbortSignal
 ): Promise<string> {
   const messages: ConversationMessage[] = [
     {
@@ -401,12 +298,8 @@ ${explanation}`,
     },
   ];
 
-  return await chat(messages, model);
+  return await chat(messages, model, abortSignal);
 }
-
-// ==========================================
-// Rephrase with Analogy
-// ==========================================
 
 export async function rephraseWithAnalogy(
   originalExplanation: string,

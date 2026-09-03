@@ -18,7 +18,7 @@ const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
-  defaultModel: 'llama-3.3-70b-versatile',
+  defaultModel: 'gemini-2.5-flash',
   voice: DEFAULT_VOICE_SETTINGS,
   miniTabTimeout: 0,
   socraticMode: false,
@@ -26,7 +26,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   codeTraceViz: true,
   analyticsDashboard: true,
   flashcardsEnabled: true,
-  puterConnected: false,
 };
 
 interface SettingsState extends AppSettings {
@@ -40,7 +39,6 @@ interface SettingsState extends AppSettings {
   setCodeTraceViz: (enabled: boolean) => void;
   setAnalyticsDashboard: (enabled: boolean) => void;
   setFlashcardsEnabled: (enabled: boolean) => void;
-  setPuterConnected: (connected: boolean) => void;
   resetSettings: () => void;
 }
 
@@ -61,11 +59,15 @@ export const useSettingsStore = create<SettingsState>()(
       setCodeTraceViz: (enabled) => set({ codeTraceViz: enabled }),
       setAnalyticsDashboard: (enabled) => set({ analyticsDashboard: enabled }),
       setFlashcardsEnabled: (enabled) => set({ flashcardsEnabled: enabled }),
-      setPuterConnected: (connected) => set({ puterConnected: connected }),
       resetSettings: () => set(DEFAULT_SETTINGS),
     }),
     {
       name: 'dhrobai_settings',
+      onRehydrateStorage: () => (state) => {
+        if (state && (!state.defaultModel || !state.defaultModel.startsWith('gemini'))) {
+          state.defaultModel = 'gemini-2.5-flash';
+        }
+      },
     }
   )
 );

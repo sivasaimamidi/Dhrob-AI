@@ -17,12 +17,13 @@ export default function QuizViz({ code, explanation }: QuizVizProps) {
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     async function loadQuiz() {
       setLoading(true);
       setError(null);
       try {
-        const jsonStr = await generateQuiz(code, explanation, defaultModel);
+        const jsonStr = await generateQuiz(code, explanation, defaultModel, controller.signal);
         if (isMounted) {
           const match = jsonStr.match(/\[[\s\S]*\]/);
           if (match) {
@@ -32,8 +33,9 @@ export default function QuizViz({ code, explanation }: QuizVizProps) {
             setError('Could not generate quiz.');
           }
         }
-      } catch {
+      } catch (err) {
         if (isMounted) {
+          if (err instanceof Error && err.name === 'AbortError') return;
           setError('Failed to generate quiz.');
         }
       } finally {
@@ -44,7 +46,10 @@ export default function QuizViz({ code, explanation }: QuizVizProps) {
     }
 
     loadQuiz();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
   }, [code, explanation, defaultModel]);
 
   if (loading) {

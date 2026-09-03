@@ -57,6 +57,10 @@ export default function PromptInput({ onSend, disabled, onStop, onRegenerate, is
     [handleSubmit]
   );
 
+  const handleTranscript = useCallback((text: string) => {
+    setInput((prev) => prev + (prev && !prev.endsWith(' ') ? ' ' : '') + text);
+  }, []);
+
   return (
     <div style={{
       flexShrink: 0,
@@ -132,7 +136,7 @@ export default function PromptInput({ onSend, disabled, onStop, onRegenerate, is
             aria-label="Chat message input"
           />
           <VoiceInput
-            onTranscript={(text) => setInput((prev) => prev + (prev && !prev.endsWith(' ') ? ' ' : '') + text)}
+            onTranscript={handleTranscript}
             disabled={disabled}
           />
 

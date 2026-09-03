@@ -25,7 +25,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
   const filteredConversations = useMemo(() => {
     const filtered = searchQuery
       ? conversations.filter((c) =>
-          c.title.toLowerCase().includes(searchQuery.toLowerCase())
+          (c.title || 'New Conversation').toLowerCase().includes(searchQuery.toLowerCase())
         )
       : conversations;
     return [...filtered].sort((a, b) => {
@@ -155,23 +155,27 @@ export default function Sidebar({ onClose }: SidebarProps) {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
-                  padding: '8px 12px',
-                  borderRadius: 6,
+                  padding: '9px 12px',
+                  borderRadius: 8,
                   cursor: 'pointer',
-                  fontSize: 12,
-                  color: conv.id === activeConversationId ? 'rgba(39,243,169,0.8)' : 'rgba(180,160,255,0.4)',
-                  background: conv.id === activeConversationId ? 'rgba(124,58,237,0.1)' : 'transparent',
+                  fontSize: 13,
+                  fontWeight: conv.id === activeConversationId ? 500 : 400,
+                  color: conv.id === activeConversationId ? '#27F3A9' : 'rgba(235, 230, 255, 0.88)',
+                  background: conv.id === activeConversationId ? 'rgba(124,58,237,0.18)' : 'transparent',
+                  border: conv.id === activeConversationId ? '1px solid rgba(39,243,169,0.3)' : '1px solid transparent',
                   transition: 'all 0.15s ease',
                 }}
                 onClick={() => handleSelectConversation(conv.id)}
                 onMouseEnter={e => {
                   if (conv.id !== activeConversationId) {
-                    (e.currentTarget as HTMLElement).style.background = 'rgba(124,58,237,0.08)';
+                    (e.currentTarget as HTMLElement).style.background = 'rgba(124,58,237,0.1)';
+                    (e.currentTarget as HTMLElement).style.color = '#ffffff';
                   }
                 }}
                 onMouseLeave={e => {
                   if (conv.id !== activeConversationId) {
                     (e.currentTarget as HTMLElement).style.background = 'transparent';
+                    (e.currentTarget as HTMLElement).style.color = 'rgba(235, 230, 255, 0.88)';
                   }
                 }}
               >
@@ -187,12 +191,14 @@ export default function Sidebar({ onClose }: SidebarProps) {
                       if (e.key === 'Enter') handleFinishRename(conv.id);
                       if (e.key === 'Escape') setEditingId(null);
                     }}
-                    style={{ flex: 1, fontSize: 12, background: 'transparent', border: 'none', borderBottom: '1px solid #7c3aed', outline: 'none', color: '#fff' }}
+                    style={{ flex: 1, fontSize: 13, background: 'transparent', border: 'none', borderBottom: '1px solid #7c3aed', outline: 'none', color: '#fff' }}
                     autoFocus
                     onClick={(e) => e.stopPropagation()}
                   />
                 ) : (
-                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{conv.title}</span>
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {conv.title?.trim() || 'New Conversation'}
+                  </span>
                 )}
 
                 {/* Action buttons — show on hover via CSS class */}

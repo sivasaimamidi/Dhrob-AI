@@ -19,7 +19,7 @@ The core mission of Dhrob AI is to bridge the gap between AI-driven assistance a
 ### 💬 Advanced AI Chat Workspace
 - Real-time token streaming with dedicated visual indicators.
 - Beautiful markdown rendering, LaTeX math formula display (via KaTeX), and code block highlighting.
-- Integration with LLM providers using standard API mappings (supporting both Puter.js and native fallback integrations).
+- Secure integration with the Groq API via a Vercel Serverless Function proxy (/api/chat) to protect API keys from browser exposure.
 
 ### 🔍 Interactive Selected-Text Mini Tab
 - Drag-and-resize inline widget that pops up upon text selection.
@@ -60,6 +60,8 @@ The directory is organized into logical components to ensure clean separations o
 
 ```
 ├── .github/                # GitHub workflows (CI pipelines)
+├── api/                    # Vercel Serverless Functions
+│   └── chat.ts             # Secure proxy handler for Groq API
 ├── public/                 # Static assets (favicons, icons, sitemaps, robots.txt)
 ├── src/
 │   ├── assets/             # Images and design assets
@@ -73,11 +75,12 @@ The directory is organized into logical components to ensure clean separations o
 │   ├── services/           # Database wrapper (IndexedDB) and LLM API clients
 │   ├── stores/             # Zustand global state slices
 │   ├── test/               # Test setups and mocks
-│   ├── types/              # Global TypeScript interfaces
+     ├── types/              # Global TypeScript interfaces
 │   └── utils/              # Helper utilities (sentence splitters, theme, hashing)
 ├── eslint.config.js        # Linter rules
 ├── tailwind.config.js      # CSS styling configuration
 ├── tsconfig.json           # TypeScript configuration
+├── tsconfig.api.json       # TypeScript configuration for API functions
 ├── vite.config.ts          # Vite configuration
 └── vitest.config.ts        # Unit testing configuration
 ```
@@ -90,6 +93,12 @@ The directory is organized into logical components to ensure clean separations o
 - Node.js (version 20 or higher recommended)
 - npm (Node Package Manager)
 
+### Environment Variables
+Create a `.env.local` file in the root directory and add the following:
+```env
+GROQ_API_KEY=your_groq_api_key_here
+```
+
 ### Installation
 1. Clone this repository to your local machine.
 2. Install all required dependencies using `npm install`.
@@ -100,3 +109,4 @@ The directory is organized into logical components to ensure clean separations o
 - Run linting checks: `npm run lint`
 - Run unit tests: `npm run test`
 - Preview the production build locally: `npm run preview`
+

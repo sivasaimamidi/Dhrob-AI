@@ -108,14 +108,19 @@ export interface AppSettings {
   codeTraceViz: boolean;
   analyticsDashboard: boolean;
   flashcardsEnabled: boolean;
-  puterConnected: boolean;
 }
 
 // ==========================================
 // LLM Types
 // ==========================================
 
-export type LLMModel = 'llama-3.3-70b-versatile' | 'llama-3.1-8b-instant' | 'meta-llama/llama-4-scout-17b-16e-instruct' | 'qwen/qwen3-32b';
+export type LLMModel =
+  | 'gemini-2.5-flash'
+  | 'gemini-2.5-flash-lite'
+  | 'gemini-3.5-flash'
+  | 'gemini-3-flash-preview'
+  | 'gemini-flash-latest'
+  | string;
 
 export interface LLMStreamEvent {
   text?: string;

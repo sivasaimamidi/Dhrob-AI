@@ -26,9 +26,9 @@ export default function PrivacyPage() {
 
         <h2>LLM Processing</h2>
         <p>
-          AI chat queries are processed through Puter.js. Please refer to{' '}
-          <a href="https://puter.com/privacy" target="_blank" rel="noopener noreferrer">
-            Puter&apos;s Privacy Policy
+          AI chat queries are securely proxied to the Groq API via our backend. Please refer to{' '}
+          <a href="https://groq.com/privacy/" target="_blank" rel="noopener noreferrer">
+            Groq&apos;s Privacy Policy
           </a>{' '}
           for details on how they handle API requests.
         </p>

@@ -84,10 +84,11 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
           id="header-model-selector"
           aria-label="Select AI model"
         >
-          <option value="llama-3.3-70b-versatile" style={{ background: '#0a0820', color: '#fff' }}>Llama 3.3 70B</option>
-          <option value="llama-3.1-8b-instant" style={{ background: '#0a0820', color: '#fff' }}>Llama 3.1 8B ⚡</option>
-          <option value="meta-llama/llama-4-scout-17b-16e-instruct" style={{ background: '#0a0820', color: '#fff' }}>Llama 4 Scout 17B</option>
-          <option value="qwen/qwen3-32b" style={{ background: '#0a0820', color: '#fff' }}>Qwen 3 32B</option>
+          <option value="gemini-2.5-flash" style={{ background: '#0a0820', color: '#fff' }}>Gemini 2.5 Flash ⚡</option>
+          <option value="gemini-2.5-flash-lite" style={{ background: '#0a0820', color: '#fff' }}>Gemini 2.5 Flash-Lite</option>
+          <option value="gemini-3.5-flash" style={{ background: '#0a0820', color: '#fff' }}>Gemini 3.5 Flash</option>
+          <option value="gemini-3-flash-preview" style={{ background: '#0a0820', color: '#fff' }}>Gemini 3 Flash Preview</option>
+          <option value="gemini-flash-latest" style={{ background: '#0a0820', color: '#fff' }}>Gemini Flash Latest</option>
         </select>
       </div>
     </header>

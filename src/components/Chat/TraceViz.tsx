@@ -36,12 +36,13 @@ export default function TraceViz({ code }: TraceVizProps) {
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     async function loadTrace() {
       setLoading(true);
       setError(null);
       try {
-        const trace = await extractCodeTrace(code, defaultModel);
+        const trace = await extractCodeTrace(code, defaultModel, controller.signal);
         if (isMounted) {
           if (trace.variable && trace.values.length > 0) {
             setData(trace);
@@ -49,8 +50,9 @@ export default function TraceViz({ code }: TraceVizProps) {
             setError('No iterable variable found to trace.');
           }
         }
-      } catch {
+      } catch (err) {
         if (isMounted) {
+          if (err instanceof Error && err.name === 'AbortError') return;
           setError('Failed to analyze code.');
         }
       } finally {
@@ -64,6 +66,7 @@ export default function TraceViz({ code }: TraceVizProps) {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [code, defaultModel]);
 

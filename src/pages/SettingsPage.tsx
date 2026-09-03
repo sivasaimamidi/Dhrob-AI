@@ -70,10 +70,11 @@ export default function SettingsPage() {
               }}
               id="model-selector"
             >
-              <option value="llama-3.3-70b-versatile" style={{ background: '#0a0820' }}>Llama 3.3 70B — Performance</option>
-              <option value="llama-3.1-8b-instant" style={{ background: '#0a0820' }}>Llama 3.1 8B — Fast ⚡</option>
-              <option value="meta-llama/llama-4-scout-17b-16e-instruct" style={{ background: '#0a0820' }}>Llama 4 Scout 17B — Next-Gen</option>
-              <option value="qwen/qwen3-32b" style={{ background: '#0a0820' }}>Qwen 3 32B — Logic</option>
+              <option value="gemini-2.5-flash" style={{ background: '#0a0820' }}>Gemini 2.5 Flash — Ultra Fast ⚡</option>
+              <option value="gemini-2.5-flash-lite" style={{ background: '#0a0820' }}>Gemini 2.5 Flash-Lite — Lightweight</option>
+              <option value="gemini-3.5-flash" style={{ background: '#0a0820' }}>Gemini 3.5 Flash — Next-Gen Intelligence</option>
+              <option value="gemini-3-flash-preview" style={{ background: '#0a0820' }}>Gemini 3 Flash Preview</option>
+              <option value="gemini-flash-latest" style={{ background: '#0a0820' }}>Gemini Flash Latest</option>
             </select>
           </div>
         </section>

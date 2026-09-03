@@ -290,7 +290,7 @@ export default function MiniTabPopup() {
           width: `${size.w}px`,
           height: `${size.h}px`,
           maxWidth: 'calc(100vw - 24px)',
-          transform: `${floatingStyles.transform || ''} translate(${dragOffset.x}px, ${dragOffset.y}px)`,
+          transform: `${(floatingStyles as { transform?: string }).transform || ''} translate(${dragOffset.x}px, ${dragOffset.y}px)`,
           transition: isDragging || isResizing ? 'none' : 'transform 0.2s cubic-bezier(0.2, 0, 0, 1)',
         }}
         className="z-50 animate-slide-up"

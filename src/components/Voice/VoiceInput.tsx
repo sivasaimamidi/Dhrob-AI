@@ -42,6 +42,11 @@ export default function VoiceInput({ onTranscript, disabled }: VoiceInputProps) 
   const [error, setError] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const onTranscriptRef = useRef(onTranscript);
+
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+  }, [onTranscript]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && isWebSpeechAvailable) {
@@ -69,7 +74,7 @@ export default function VoiceInput({ onTranscript, disabled }: VoiceInputProps) 
             }
           }
           if (finalTranscript) {
-            onTranscript(finalTranscript);
+            onTranscriptRef.current(finalTranscript);
           }
         };
 
@@ -84,7 +89,17 @@ export default function VoiceInput({ onTranscript, disabled }: VoiceInputProps) 
         };
       }
     }
-  }, [isWebSpeechAvailable, setSttStatus, onTranscript]);
+
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // Ignore
+        }
+      }
+    };
+  }, [isWebSpeechAvailable, setSttStatus]);
 
   const toggleListening = useCallback(() => {
     if (!recognitionRef.current) return;
