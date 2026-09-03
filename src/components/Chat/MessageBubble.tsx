@@ -43,7 +43,45 @@ export default function MessageBubble({ message, conversationId }: MessageBubble
         )}
 
         {isUser ? (
-          <p style={{ whiteSpace: 'pre-wrap', margin: 0 }} dir="auto">{message.content}</p>
+          <div>
+            {message.images && message.images.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                {message.images.map((img, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      position: 'relative',
+                      borderRadius: 10,
+                      overflow: 'hidden',
+                      border: '1px solid rgba(124,58,237,0.35)',
+                      boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
+                      background: '#04040f',
+                    }}
+                  >
+                    <img
+                      src={img}
+                      alt={`Attached image ${idx + 1}`}
+                      style={{
+                        maxHeight: 240,
+                        maxWidth: '100%',
+                        display: 'block',
+                        objectFit: 'contain',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => {
+                        const win = window.open();
+                        if (win) {
+                          win.document.write(`<body style="margin:0;background:#050410;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${img}" style="max-width:98%;max-height:98%;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.8);" /></body>`);
+                        }
+                      }}
+                      title="Click to view full size"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+            <p style={{ whiteSpace: 'pre-wrap', margin: 0 }} dir="auto">{message.content}</p>
+          </div>
         ) : (
           <SelectionDetector conversationId={conversationId} messageId={message.id}>
             <div className="prose prose-sm prose-invert max-w-none" style={{ fontSize: 14, lineHeight: 1.75 }}>

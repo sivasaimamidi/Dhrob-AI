@@ -88,9 +88,9 @@ export default async function handler(req: Request): Promise<Response> {
 
   try {
     // 4. Request Body Parsing & Validation
-    let body: { model?: string; messages?: { role: string; content: string }[]; stream?: boolean };
+    let body: { model?: string; messages?: { role: string; content: string | any[] }[]; stream?: boolean };
     try {
-      body = (await req.json()) as { model?: string; messages?: { role: string; content: string }[]; stream?: boolean };
+      body = (await req.json()) as { model?: string; messages?: { role: string; content: string | any[] }[]; stream?: boolean };
     } catch {
       return new Response(JSON.stringify({ error: 'Invalid JSON request body.' }), {
         status: 400,
@@ -142,14 +142,45 @@ export default async function handler(req: Request): Promise<Response> {
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      if (typeof msg.content !== 'string') {
-        return new Response(JSON.stringify({ error: `Message content at index ${i} must be a string.` }), {
+
+      let sanitizedContent: string | Array<{ type: string; text?: string; image_url?: { url: string } }>;
+
+      if (typeof msg.content === 'string') {
+        sanitizedContent = msg.content.slice(0, 50000);
+      } else if (Array.isArray(msg.content)) {
+        // Multimodal content array (text and image_url)
+        const parts = [];
+        for (const part of msg.content) {
+          if (!part || typeof part !== 'object') continue;
+          if (part.type === 'text' && typeof part.text === 'string') {
+            parts.push({
+              type: 'text',
+              text: part.text.slice(0, 50000),
+            });
+          } else if (part.type === 'image_url' && part.image_url && typeof part.image_url.url === 'string') {
+            const url = part.image_url.url;
+            if (url.startsWith('data:image/') || url.startsWith('https://') || url.startsWith('http://')) {
+              parts.push({
+                type: 'image_url',
+                image_url: { url },
+              });
+            }
+          }
+        }
+        if (parts.length === 0) {
+          return new Response(JSON.stringify({ error: `Message at index ${i} has empty content parts.` }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        sanitizedContent = parts;
+      } else {
+        return new Response(JSON.stringify({ error: `Message content at index ${i} must be a string or array of parts.` }), {
           status: 400,
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      // Truncate excessively long messages to prevent DOS
-      const sanitizedContent = msg.content.slice(0, 50000);
+
       sanitizedMessages.push({
         role: msg.role,
         content: sanitizedContent,

@@ -11,16 +11,38 @@ export interface StreamCallbacks {
   onError: (error: string) => void;
 }
 
+function formatMessageForApi(msg: ConversationMessage) {
+  if (msg.images && msg.images.length > 0) {
+    const parts: Array<{ type: string; text?: string; image_url?: { url: string } }> = [];
+    if (msg.content) {
+      parts.push({ type: 'text', text: msg.content });
+    } else {
+      parts.push({ type: 'text', text: 'Describe and analyze this image.' });
+    }
+    for (const imgUrl of msg.images) {
+      parts.push({
+        type: 'image_url',
+        image_url: { url: imgUrl },
+      });
+    }
+    return {
+      role: msg.role as 'user' | 'assistant' | 'system',
+      content: parts,
+    };
+  }
+  return {
+    role: msg.role as 'user' | 'assistant' | 'system',
+    content: msg.content,
+  };
+}
+
 export async function streamChat(
   messages: ConversationMessage[],
   model: LLMModel,
   callbacks: StreamCallbacks,
   abortSignal?: AbortSignal
 ): Promise<void> {
-  const apiMessages = messages.map((msg) => ({
-    role: msg.role as 'user' | 'assistant' | 'system',
-    content: msg.content,
-  }));
+  const apiMessages = messages.map(formatMessageForApi);
 
   try {
     const response = await fetch('/api/chat', {
@@ -94,10 +116,7 @@ export async function chat(
   model: LLMModel,
   abortSignal?: AbortSignal
 ): Promise<string> {
-  const apiMessages = messages.map((msg) => ({
-    role: msg.role as 'user' | 'assistant' | 'system',
-    content: msg.content,
-  }));
+  const apiMessages = messages.map(formatMessageForApi);
 
   const response = await fetch('/api/chat', {
     method: 'POST',

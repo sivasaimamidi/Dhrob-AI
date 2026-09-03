@@ -71,7 +71,7 @@ export default function ChatContainer() {
     };
   }, []);
 
-  const handleSend = useCallback(async (content: string) => {
+  const handleSend = useCallback(async (content: string, images?: string[]) => {
     let conversationId = activeConversationId;
 
     // Create new conversation if none exists
@@ -80,11 +80,14 @@ export default function ChatContainer() {
       navigate(`/chat/${conversationId}`, { replace: true });
     }
 
+    const messageText = content || (images && images.length > 0 ? 'Describe and analyze this image in detail.' : '');
+
     // Add user message
     const userMessage: ConversationMessage = {
       id: uuidv4(),
       role: 'user',
-      content,
+      content: messageText,
+      images: images && images.length > 0 ? images : undefined,
       timestamp: Date.now(),
     };
     addMessage(conversationId, userMessage);

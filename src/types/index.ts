@@ -10,6 +10,7 @@ export interface ConversationMessage {
   model?: string;
   isStreaming?: boolean;
   reactions?: MessageReaction;
+  images?: string[]; // Base64 data URLs: data:image/...;base64,...
 }
 
 export interface MessageReaction {
