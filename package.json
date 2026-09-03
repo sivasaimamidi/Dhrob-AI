@@ -16,8 +16,6 @@
   "dependencies": {
     "@floating-ui/react": "^0.26.28",
     "@monaco-editor/react": "^4.6.0",
-    "@rolldown/binding-win32-x64-msvc": "^1.1.5",
-    "@rollup/rollup-win32-x64-msvc": "^4.62.2",
     "@sentry/react": "^8.46.0",
     "@tanstack/react-virtual": "^3.11.2",
     "chart.js": "^4.4.7",
@@ -27,8 +25,6 @@
     "highlight.js": "^11.11.1",
     "idb": "^8.0.1",
     "katex": "^0.16.11",
-    "lightningcss": "1.32.0",
-    "lightningcss-win32-x64-msvc": "^1.32.0",
     "react": "^19.2.5",
     "react-chartjs-2": "^5.2.0",
     "react-dom": "^19.2.5",
