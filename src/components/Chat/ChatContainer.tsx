@@ -134,13 +134,19 @@ export default function ChatContainer() {
           finalizeStreaming(conversationId!);
           await persistConversation(conversationId!);
 
-          // Generate title after second message
+          // Generate or refine AI title after response completes
           const conv = useConversationStore.getState().conversations.find(
             (c) => c.id === conversationId
           );
-          if (conv && conv.messages.length >= 2 && conv.title === 'New Conversation') {
-            const title = await generateTitle(conv.messages, defaultModel);
-            await renameConversation(conversationId!, title);
+          if (conv && conv.messages.length >= 2) {
+            try {
+              const title = await generateTitle(conv.messages, defaultModel);
+              if (title && title.trim() && title !== 'New Conversation') {
+                await renameConversation(conversationId!, title.trim());
+              }
+            } catch (err) {
+              console.warn('AI title generation skipped:', err);
+            }
           }
         },
         onError: (error) => {

@@ -201,27 +201,28 @@ export async function generateTitle(
   model: LLMModel,
   abortSignal?: AbortSignal
 ): Promise<string> {
-  if (messages.length < 2) return 'New Conversation';
+  const firstUserMsg = messages.find((m) => m.role === 'user');
+  if (!firstUserMsg || !firstUserMsg.content.trim()) return 'New Conversation';
 
   try {
     const titleMessages: ConversationMessage[] = [
       {
         id: 'system',
         role: 'system',
-        content: 'Generate a very short title (4-6 words max) for this conversation. Return ONLY the title text, nothing else.',
+        content: 'Generate a short, descriptive title (3 to 6 words maximum) summarizing the topic of this conversation. Do not use quotes, punctuation, or formatting. Return ONLY the title text and nothing else.',
         timestamp: Date.now(),
       },
       ...messages.slice(0, 4),
     ];
 
     const title = await chat(titleMessages, model, abortSignal);
-    return title.replace(/["']/g, '').trim().slice(0, 60);
-  } catch {
-    const firstUserMsg = messages.find((m) => m.role === 'user');
-    if (firstUserMsg) {
-      return firstUserMsg.content.slice(0, 40) + (firstUserMsg.content.length > 40 ? '...' : '');
+    const cleaned = title.replace(/["'*_#`]/g, '').trim().slice(0, 50);
+    if (cleaned && cleaned.length >= 3 && !cleaned.toLowerCase().includes('error')) {
+      return cleaned;
     }
-    return 'New Conversation';
+    return firstUserMsg.content.trim().replace(/\n+/g, ' ').slice(0, 40);
+  } catch {
+    return firstUserMsg.content.trim().replace(/\n+/g, ' ').slice(0, 40);
   }
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConversationStore } from '../../stores/conversationStore';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -22,10 +22,23 @@ export default function Sidebar({ onClose }: SidebarProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
 
+  const getDisplayTitle = useCallback((conv: { title?: string; messages?: Array<{ role: string; content: string }> }) => {
+    const trimmed = conv.title?.trim();
+    if (trimmed && trimmed !== 'New Conversation') {
+      return trimmed;
+    }
+    const firstUserMsg = conv.messages?.find((m) => m.role === 'user');
+    if (firstUserMsg && firstUserMsg.content?.trim()) {
+      const text = firstUserMsg.content.trim().replace(/\n+/g, ' ');
+      return text.length > 32 ? text.slice(0, 32) + '...' : text;
+    }
+    return 'New Conversation';
+  }, []);
+
   const filteredConversations = useMemo(() => {
     const filtered = searchQuery
       ? conversations.filter((c) =>
-          (c.title || 'New Conversation').toLowerCase().includes(searchQuery.toLowerCase())
+          getDisplayTitle(c).toLowerCase().includes(searchQuery.toLowerCase())
         )
       : conversations;
     return [...filtered].sort((a, b) => {
@@ -33,7 +46,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
       if (!a.pinned && b.pinned) return 1;
       return b.updatedAt - a.updatedAt;
     });
-  }, [conversations, searchQuery]);
+  }, [conversations, searchQuery, getDisplayTitle]);
 
   const handleNewChat = () => {
     const id = createConversation(defaultModel);
@@ -196,8 +209,11 @@ export default function Sidebar({ onClose }: SidebarProps) {
                     onClick={(e) => e.stopPropagation()}
                   />
                 ) : (
-                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {conv.title?.trim() || 'New Conversation'}
+                  <span
+                    style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    title={getDisplayTitle(conv)}
+                  >
+                    {getDisplayTitle(conv)}
                   </span>
                 )}
 
@@ -209,7 +225,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
                   <button onClick={(e) => { e.stopPropagation(); togglePin(conv.id); }} style={{ padding: 3, background: 'none', border: 'none', color: 'rgba(155,120,255,0.5)', cursor: 'pointer', borderRadius: 4 }} aria-label="Pin" title={conv.pinned ? 'Unpin' : 'Pin'}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 17v5M9 2h6l-1 7h4l-7 8 1-5H8l1-10z" /></svg>
                   </button>
-                  <button onClick={(e) => { e.stopPropagation(); handleStartRename(conv.id, conv.title); }} style={{ padding: 3, background: 'none', border: 'none', color: 'rgba(155,120,255,0.5)', cursor: 'pointer', borderRadius: 4 }} aria-label="Rename" title="Rename">
+                  <button onClick={(e) => { e.stopPropagation(); handleStartRename(conv.id, getDisplayTitle(conv)); }} style={{ padding: 3, background: 'none', border: 'none', color: 'rgba(155,120,255,0.5)', cursor: 'pointer', borderRadius: 4 }} aria-label="Rename" title="Rename">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.85 2.85 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
                   </button>
                   <button onClick={(e) => { e.stopPropagation(); handleDelete(conv.id); }} style={{ padding: 3, background: 'none', border: 'none', color: 'rgba(200,80,80,0.7)', cursor: 'pointer', borderRadius: 4 }} aria-label="Delete" title="Delete">

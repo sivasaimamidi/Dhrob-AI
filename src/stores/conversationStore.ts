@@ -39,7 +39,23 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
   searchQuery: '',
 
   loadConversations: async () => {
-    const conversations = await getAllConversations();
+    const rawConversations = await getAllConversations();
+    const conversations = rawConversations.map((conv) => {
+      if (
+        (!conv.title || conv.title.trim() === 'New Conversation') &&
+        conv.messages &&
+        conv.messages.length > 0
+      ) {
+        const firstUser = conv.messages.find((m) => m.role === 'user');
+        if (firstUser && firstUser.content && firstUser.content.trim()) {
+          const autoTitle = firstUser.content.trim().replace(/\n+/g, ' ').slice(0, 40);
+          const updated = { ...conv, title: autoTitle, updatedAt: conv.updatedAt || Date.now() };
+          saveConversation(updated).catch(console.error);
+          return updated;
+        }
+      }
+      return conv;
+    });
     set({ conversations });
   },
 
@@ -89,8 +105,17 @@ export const useConversationStore = create<ConversationState>((set, get) => ({
     set((state) => ({
       conversations: state.conversations.map((conv) => {
         if (conv.id !== conversationId) return conv;
+        let newTitle = conv.title;
+        if (
+          message.role === 'user' &&
+          (!conv.title || conv.title.trim() === 'New Conversation') &&
+          message.content.trim()
+        ) {
+          newTitle = message.content.trim().replace(/\n+/g, ' ').slice(0, 40);
+        }
         return {
           ...conv,
+          title: newTitle,
           messages: [...conv.messages, message],
           updatedAt: Date.now(),
         };
