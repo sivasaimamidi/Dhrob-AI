@@ -307,7 +307,7 @@ export default function PromptInput({ onSend, disabled, onStop, onRegenerate, is
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={images.length > 0 ? 'Ask a question about this image (or press enter)...' : 'Ask Dhrob AI anything... (or paste an image with Ctrl+V)'}
+            placeholder={images.length > 0 ? 'Ask a question about this image...' : 'Ask Dhrob AI anything...'}
             style={{
               flex: 1,
               border: 'none',
